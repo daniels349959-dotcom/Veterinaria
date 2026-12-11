@@ -61,6 +61,13 @@ public class Main {
             Mascota toby = crearMascotaConVisitas();
             int origenId = hibernate.guardarMascotaConVisitas(toby);
             System.out.println("H6 - Mascota guardada en cascada: " + origenId);
+
+            System.out.println("H7 - Ficha completa");
+            Mascota ficha = hibernate.buscarFichaCompleta(origenId);
+            mostrarFicha(ficha);
+            if (ficha.getVisitas().size() != 2) {
+                throw new IllegalStateException("Faltan visitas en la ficha de Toby.");
+            }
         }
     }
 

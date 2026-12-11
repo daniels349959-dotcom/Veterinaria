@@ -27,6 +27,19 @@ public class HibernateService {
         }
     }
 
+    public Mascota buscarFichaCompleta(int mascotaId) {
+        String hql = """
+                SELECT m FROM Mascota m
+                LEFT JOIN FETCH m.visitas
+                WHERE m.id = :id
+                """;
+        try (Session sesion = fabrica.openSession()) {
+            return sesion.createSelectionQuery(hql, Mascota.class)
+                    .setParameter("id", mascotaId)
+                    .uniqueResult();
+        }
+    }
+
     private void revertir(Transaction transaccion, RuntimeException fallo) {
         if (transaccion.isActive()) {
             try {
