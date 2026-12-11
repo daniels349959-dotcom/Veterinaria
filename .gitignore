@@ -1,0 +1,19 @@
+# Maven
+/target/
+
+# IntelliJ IDEA
+/.idea/
+/out/
+*.iml
+*.ipr
+*.iws
+
+# Configuración local y logs
+.env
+.env.*
+*.local.properties
+*.log
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
