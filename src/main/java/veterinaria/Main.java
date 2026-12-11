@@ -1,0 +1,33 @@
+package veterinaria;
+
+import veterinaria.model.Mascota;
+import veterinaria.model.Visita;
+import veterinaria.service.FicherosService;
+
+import java.io.IOException;
+import java.util.List;
+
+public class Main {
+    public static void main(String[] args) throws IOException {
+        FicherosService ficheros = new FicherosService();
+        List<Mascota> mascotas = ficheros.leerMascotas();
+        System.out.println("H1 - Lectura del JSON");
+        int totalVisitas = 0;
+        for (Mascota mascota : mascotas) {
+            mostrarFicha(mascota);
+            totalVisitas += mascota.getVisitas().size();
+        }
+        System.out.printf("Total: %d mascotas y %d visitas%n", mascotas.size(), totalVisitas);
+    }
+
+    private static void mostrarFicha(Mascota mascota) {
+        System.out.printf("%s (id %d), %s, nacimiento %s, última visita %s%n", mascota.getNombre(),
+                mascota.getId(), mascota.getEspecie(), mascota.getFechaNacimiento(), mascota.getUltimaVisita());
+        System.out.printf("Dueño: %s | Teléfono: %s | Visitas: %d%n",
+                mascota.getNombreDueno(), mascota.getTelefonoDueno(), mascota.getVisitas().size());
+        for (Visita visita : mascota.getVisitas()) {
+            System.out.printf("  %d | %s | %s | %s EUR%n", visita.getId(), visita.getFecha(),
+                    visita.getMotivo(), visita.getImporte());
+        }
+    }
+}
