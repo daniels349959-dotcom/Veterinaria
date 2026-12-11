@@ -5,6 +5,8 @@ import veterinaria.model.Visita;
 import veterinaria.service.FicherosService;
 
 import java.io.IOException;
+import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 
 public class Main {
@@ -18,6 +20,13 @@ public class Main {
             totalVisitas += mascota.getVisitas().size();
         }
         System.out.printf("Total: %d mascotas y %d visitas%n", mascotas.size(), totalVisitas);
+
+        System.out.println("H2 - Agendas");
+        for (LocalDate fecha : List.of(LocalDate.of(2025, 11, 10), LocalDate.of(2025, 1, 10))) {
+            Path destino = Path.of("agenda-" + fecha + ".txt");
+            ficheros.generarAgenda(mascotas, fecha, destino);
+            System.out.println(destino);
+        }
     }
 
     private static void mostrarFicha(Mascota mascota) {
