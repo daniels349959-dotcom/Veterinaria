@@ -9,7 +9,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class JdbcService {
     public int importarMascotas(List<Mascota> mascotas) throws SQLException {
@@ -85,6 +87,26 @@ public class JdbcService {
                 throw fallo;
             }
         }
+    }
+
+    public Map<Integer, BigDecimal> facturacionPorMascota() throws SQLException {
+        String sql = """
+                SELECT m.id, COALESCE(SUM(v.importe), 0) AS total
+                FROM mascota m
+                LEFT JOIN visita v ON v.mascota_id = m.id
+                GROUP BY m.id
+                ORDER BY m.id
+                """;
+
+        Map<Integer, BigDecimal> facturacion = new LinkedHashMap<>();
+        try (Connection conexion = JdbcUtil.obtenerConexion();
+             PreparedStatement consulta = conexion.prepareStatement(sql);
+             ResultSet resultados = consulta.executeQuery()) {
+            while (resultados.next()) {
+                facturacion.put(resultados.getInt("id"), resultados.getBigDecimal("total"));
+            }
+        }
+        return facturacion;
     }
 
     private static void revertir(Connection conexion, Exception fallo) {

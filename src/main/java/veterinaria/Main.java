@@ -47,6 +47,11 @@ public class Main {
         int destinoId = jdbc.buscarId(mascotas.getFirst());
         System.out.println("H4 - Registro de visita y rollback");
         comprobarRegistro(jdbc, destinoId);
+
+        System.out.println("H5 - Facturación");
+        for (var entrada : jdbc.facturacionPorMascota().entrySet()) {
+            System.out.printf("Mascota %d: %s EUR%n", entrada.getKey(), entrada.getValue());
+        }
     }
 
     private static void comprobarRegistro(JdbcService jdbc, int id) throws SQLException {
