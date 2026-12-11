@@ -1,9 +1,12 @@
 package veterinaria;
 
+import org.hibernate.SessionFactory;
 import veterinaria.model.Mascota;
 import veterinaria.model.Visita;
 import veterinaria.service.FicherosService;
+import veterinaria.service.HibernateService;
 import veterinaria.service.JdbcService;
+import veterinaria.util.HibernateUtil;
 import veterinaria.util.JdbcUtil;
 
 import java.io.IOException;
@@ -51,6 +54,13 @@ public class Main {
         System.out.println("H5 - Facturación");
         for (var entrada : jdbc.facturacionPorMascota().entrySet()) {
             System.out.printf("Mascota %d: %s EUR%n", entrada.getKey(), entrada.getValue());
+        }
+
+        try (SessionFactory fabrica = HibernateUtil.obtenerSessionFactory()) {
+            HibernateService hibernate = new HibernateService(fabrica);
+            Mascota toby = crearMascotaConVisitas();
+            int origenId = hibernate.guardarMascotaConVisitas(toby);
+            System.out.println("H6 - Mascota guardada en cascada: " + origenId);
         }
     }
 
@@ -106,5 +116,25 @@ public class Main {
             System.out.printf("  %d | %s | %s | %s EUR%n", visita.getId(), visita.getFecha(),
                     visita.getMotivo(), visita.getImporte());
         }
+    }
+
+    private static Mascota crearMascotaConVisitas() {
+        Mascota mascota = new Mascota();
+        mascota.setNombre("Toby");
+        mascota.setEspecie("Perro");
+        mascota.setNombreDueno("Marina Vega");
+        mascota.setFechaNacimiento(LocalDate.of(2021, 6, 14));
+        mascota.setUltimaVisita(LocalDate.of(2026, 12, 10));
+        mascota.addVisita(crearVisita(LocalDate.of(2026, 12, 1), "Revisión general", "26.00"));
+        mascota.addVisita(crearVisita(mascota.getUltimaVisita(), "Vacunación", "42.50"));
+        return mascota;
+    }
+
+    private static Visita crearVisita(LocalDate fecha, String motivo, String importe) {
+        Visita visita = new Visita();
+        visita.setFecha(fecha);
+        visita.setMotivo(motivo);
+        visita.setImporte(new BigDecimal(importe));
+        return visita;
     }
 }
