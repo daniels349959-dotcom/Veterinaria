@@ -6,6 +6,8 @@ import org.hibernate.Transaction;
 import veterinaria.model.Mascota;
 import veterinaria.model.Visita;
 
+import java.math.BigDecimal;
+import java.util.List;
 
 public class HibernateService {
     private final SessionFactory fabrica;
@@ -53,6 +55,20 @@ public class HibernateService {
             }
             destino.addVisita(visita);
         });
+    }
+
+    public List<Visita> visitasCaras(BigDecimal importeMinimo) {
+        String hql = """
+                SELECT v FROM Visita v
+                JOIN FETCH v.mascota
+                WHERE v.importe > :minimo
+                ORDER BY v.importe DESC, v.id
+                """;
+        try (Session sesion = fabrica.openSession()) {
+            return sesion.createSelectionQuery(hql, Visita.class)
+                    .setParameter("minimo", importeMinimo)
+                    .getResultList();
+        }
     }
 
     private void revertir(Transaction transaccion, RuntimeException fallo) {

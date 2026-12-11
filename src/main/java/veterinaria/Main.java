@@ -79,6 +79,13 @@ public class Main {
             }
             mostrarFicha(origen);
             mostrarFicha(destino);
+
+            System.out.println("H9 - Visitas de más de 26 EUR");
+            for (Visita visita : hibernate.visitasCaras(new BigDecimal("26.00"))) {
+                Mascota mascota = visita.getMascota();
+                System.out.printf("%s | %s | %s EUR | %s | %s%n", visita.getFecha(), visita.getMotivo(),
+                        visita.getImporte(), mascota.getNombre(), mascota.getNombreDueno());
+            }
         }
     }
 
