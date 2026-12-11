@@ -3,14 +3,16 @@ package veterinaria;
 import veterinaria.model.Mascota;
 import veterinaria.model.Visita;
 import veterinaria.service.FicherosService;
+import veterinaria.service.JdbcService;
 
 import java.io.IOException;
+import java.sql.SQLException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 
 public class Main {
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) throws IOException, SQLException {
         FicherosService ficheros = new FicherosService();
         List<Mascota> mascotas = ficheros.leerMascotas();
         System.out.println("H1 - Lectura del JSON");
@@ -26,6 +28,14 @@ public class Main {
             Path destino = Path.of("agenda-" + fecha + ".txt");
             ficheros.generarAgenda(mascotas, fecha, destino);
             System.out.println(destino);
+        }
+
+        JdbcService jdbc = new JdbcService();
+        System.out.println("H3 - Mascotas insertadas: " + jdbc.importarMascotas(mascotas));
+        int repetidas = jdbc.importarMascotas(mascotas);
+        System.out.println("Insertadas al repetir: " + repetidas);
+        if (repetidas != 0) {
+            throw new IllegalStateException("La importación ha duplicado mascotas.");
         }
     }
 
