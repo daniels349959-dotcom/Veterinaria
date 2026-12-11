@@ -4,6 +4,7 @@ import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.Transaction;
 import veterinaria.model.Mascota;
+import veterinaria.model.Visita;
 
 
 public class HibernateService {
@@ -38,6 +39,20 @@ public class HibernateService {
                     .setParameter("id", mascotaId)
                     .uniqueResult();
         }
+    }
+
+    public void moverVisita(int visitaId, int mascotaDestinoId) {
+        fabrica.inTransaction(sesion -> {
+            Visita visita = sesion.find(Visita.class, visitaId);
+            if (visita == null) {
+                throw new IllegalArgumentException("No existe la visita con id " + visitaId + ".");
+            }
+            Mascota destino = sesion.find(Mascota.class, mascotaDestinoId);
+            if (destino == null) {
+                throw new IllegalArgumentException("No existe la mascota con id " + mascotaDestinoId + ".");
+            }
+            destino.addVisita(visita);
+        });
     }
 
     private void revertir(Transaction transaccion, RuntimeException fallo) {

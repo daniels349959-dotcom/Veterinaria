@@ -68,6 +68,17 @@ public class Main {
             if (ficha.getVisitas().size() != 2) {
                 throw new IllegalStateException("Faltan visitas en la ficha de Toby.");
             }
+
+            int visitaId = ficha.getVisitas().getFirst().getId();
+            hibernate.moverVisita(visitaId, destinoId);
+            System.out.println("H8 - Traslado de la visita " + visitaId);
+            Mascota origen = hibernate.buscarFichaCompleta(origenId);
+            Mascota destino = hibernate.buscarFichaCompleta(destinoId);
+            if (contieneVisita(origen, visitaId) || !contieneVisita(destino, visitaId)) {
+                throw new IllegalStateException("La visita no se ha trasladado al destino.");
+            }
+            mostrarFicha(origen);
+            mostrarFicha(destino);
         }
     }
 
@@ -112,6 +123,15 @@ public class Main {
                 throw fallo;
             }
         }
+    }
+
+    private static boolean contieneVisita(Mascota mascota, int id) {
+        for (Visita visita : mascota.getVisitas()) {
+            if (visita.getId() == id) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void mostrarFicha(Mascota mascota) {
