@@ -4,10 +4,16 @@ import veterinaria.model.Mascota;
 import veterinaria.model.Visita;
 import veterinaria.service.FicherosService;
 import veterinaria.service.JdbcService;
+import veterinaria.util.JdbcUtil;
 
 import java.io.IOException;
-import java.sql.SQLException;
+import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -36,6 +42,53 @@ public class Main {
         System.out.println("Insertadas al repetir: " + repetidas);
         if (repetidas != 0) {
             throw new IllegalStateException("La importación ha duplicado mascotas.");
+        }
+
+        int destinoId = jdbc.buscarId(mascotas.getFirst());
+        System.out.println("H4 - Registro de visita y rollback");
+        comprobarRegistro(jdbc, destinoId);
+    }
+
+    private static void comprobarRegistro(JdbcService jdbc, int id) throws SQLException {
+        LocalDate hoy = LocalDate.now();
+        String sql = """
+                SELECT m.ultima_visita, COUNT(v.id) AS visitas
+                FROM mascota m LEFT JOIN visita v ON v.mascota_id = m.id
+                WHERE m.id = ?
+                GROUP BY m.id, m.ultima_visita
+                """;
+        try (Connection conexion = JdbcUtil.obtenerConexion();
+             PreparedStatement consulta = conexion.prepareStatement(sql)) {
+            consulta.setInt(1, id);
+            int iniciales;
+            try (ResultSet fila = consulta.executeQuery()) {
+                if (!fila.next()) {
+                    throw new IllegalStateException("Falta la mascota de prueba.");
+                }
+                iniciales = fila.getInt("visitas");
+            }
+
+            jdbc.registrarVisita(id, hoy, "Revisión general", new BigDecimal("35.50"));
+            probarImporteNulo(jdbc, id, hoy.plusDays(1));
+            try (ResultSet fila = consulta.executeQuery()) {
+                if (!fila.next() || !hoy.equals(fila.getObject("ultima_visita", LocalDate.class))
+                        || fila.getInt("visitas") != iniciales + 1) {
+                    throw new IllegalStateException("La fecha o el número de visitas son incorrectos.");
+                }
+            }
+        }
+        System.out.println("Rollback comprobado. Última visita: " + hoy);
+    }
+
+    private static void probarImporteNulo(JdbcService jdbc, int id, LocalDate fecha) throws SQLException {
+        // El UPDATE cambia la fecha, pero el INSERT falla porque importe es NOT NULL.
+        try {
+            jdbc.registrarVisita(id, fecha, "Prueba de rollback", null);
+            throw new IllegalStateException("Se ha aceptado una visita sin importe.");
+        } catch (SQLIntegrityConstraintViolationException fallo) {
+            if (fallo.getErrorCode() != 1048 || fallo.getSuppressed().length > 0) {
+                throw fallo;
+            }
         }
     }
 

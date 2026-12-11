@@ -3,9 +3,12 @@ package veterinaria.service;
 import veterinaria.model.Mascota;
 import veterinaria.util.JdbcUtil;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.List;
 
 public class JdbcService {
@@ -35,6 +38,48 @@ public class JdbcService {
                 }
                 conexion.commit();
                 return insertadas;
+            } catch (SQLException | RuntimeException fallo) {
+                revertir(conexion, fallo);
+                throw fallo;
+            }
+        }
+    }
+
+    public int buscarId(Mascota mascota) throws SQLException {
+        String sql = "SELECT id FROM mascota WHERE nombre = ? AND nombre_dueno = ?";
+        try (Connection conexion = JdbcUtil.obtenerConexion();
+             PreparedStatement consulta = conexion.prepareStatement(sql)) {
+            consulta.setString(1, mascota.getNombre());
+            consulta.setString(2, mascota.getNombreDueno());
+            try (ResultSet resultado = consulta.executeQuery()) {
+                if (resultado.next()) {
+                    return resultado.getInt("id");
+                }
+                throw new SQLException("No se encontró la mascota " + mascota.getNombre());
+            }
+        }
+    }
+
+    public void registrarVisita(int mascotaId, LocalDate fecha, String motivo, BigDecimal importe)
+            throws SQLException {
+        String actualizarMascota = "UPDATE mascota SET ultima_visita = ? WHERE id = ?";
+        String insertarVisita = "INSERT INTO visita (fecha, motivo, importe, mascota_id) VALUES (?, ?, ?, ?)";
+
+        try (Connection conexion = JdbcUtil.obtenerConexion()) {
+            conexion.setAutoCommit(false);
+            try (PreparedStatement actualizar = conexion.prepareStatement(actualizarMascota);
+                 PreparedStatement insertar = conexion.prepareStatement(insertarVisita)) {
+                actualizar.setObject(1, fecha);
+                actualizar.setInt(2, mascotaId);
+                if (actualizar.executeUpdate() == 0) {
+                    throw new SQLException("No existe la mascota con id " + mascotaId + ".");
+                }
+                insertar.setObject(1, fecha);
+                insertar.setString(2, motivo);
+                insertar.setBigDecimal(3, importe);
+                insertar.setInt(4, mascotaId);
+                insertar.executeUpdate();
+                conexion.commit();
             } catch (SQLException | RuntimeException fallo) {
                 revertir(conexion, fallo);
                 throw fallo;
